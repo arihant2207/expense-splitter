@@ -1,6 +1,11 @@
+import dotenv from 'dotenv';
+import path from 'node:path';
 import { DataType, newDb } from 'pg-mem';
 import { Pool, PoolClient } from 'pg';
 import request from 'supertest';
+
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+dotenv.config();
 
 let activePool: Pool;
 
@@ -120,10 +125,22 @@ async function seedGroupWithMembers(): Promise<{
 }
 
 describe('expense-splitter API Integration Tests', () => {
-  it('GET /api/health returns 200 ok', async () => {
-    const res = await request(app).get('/api/health').expect(200);
+  it('GET /api/health returns 200 ok and enforces non-wildcard CORS from FRONTEND_ORIGIN', async () => {
+    const res = await request(app)
+      .get('/api/health')
+      .set('Origin', 'http://localhost:5173')
+      .expect(200);
     expect(res.body.status).toBe('ok');
     expect(typeof res.body.timestamp).toBe('string');
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    expect(res.headers['access-control-allow-origin']).not.toBe('*');
+
+    const disallowed = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://evil.example.com')
+      .expect(200);
+    expect(disallowed.headers['access-control-allow-origin']).not.toBe('https://evil.example.com');
+    expect(disallowed.headers['access-control-allow-origin']).not.toBe('*');
   });
 
   it('creates groups and members and rejects duplicates with 409', async () => {

@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express, { Express } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { env } from './config/env';
 import { NotFoundError } from './errors/AppError';

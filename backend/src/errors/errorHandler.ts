@@ -39,6 +39,16 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
 
+  if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Malformed JSON request body',
+      },
+    });
+    return;
+  }
+
   if (isPgError(err)) {
     // 23505: unique_violation
     if (err.code === '23505') {

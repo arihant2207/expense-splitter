@@ -70,7 +70,8 @@ cd backend
 npm test
 npm run test:coverage
 ```
-> By default, integration tests use an in-memory PostgreSQL engine (`pg-mem`) if `TEST_DATABASE_URL` is not set. Set `TEST_DATABASE_URL` in `.env` to run integration tests against a live PostgreSQL instance.
+- **Unit tests** (`src/domain/__tests__/domain.test.ts` and `src/__tests__/bigint.test.ts`) run purely in-memory with zero database dependency.
+- **Integration tests** (`src/__tests__/api.integration.test.ts`) run against **real PostgreSQL** when `TEST_DATABASE_URL` is set (in `.env` or environment variables), and fall back to **in-memory `pg-mem`** when `TEST_DATABASE_URL` is unset. Never point `TEST_DATABASE_URL` at your development database, as integration tests truncate/delete rows between test cases.
 
 ## API Reference
 

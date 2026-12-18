@@ -149,6 +149,7 @@ export function App() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-4 space-y-6">
               <MembersPanel
+                key={`members-${selectedGroupId ?? 'none'}`}
                 members={membersQuery.data ?? []}
                 isLoading={membersQuery.isLoading}
                 onAddMember={async (name) => {
@@ -158,6 +159,7 @@ export function App() {
               />
 
               <AddExpenseForm
+                key={`add-expense-${selectedGroupId ?? 'none'}`}
                 groupId={selectedGroupId}
                 members={membersQuery.data ?? []}
                 onCreateExpense={async (payload) => {
@@ -169,6 +171,7 @@ export function App() {
 
             <div className="lg:col-span-5">
               <ExpensesList
+                key={`expenses-${selectedGroupId ?? 'none'}`}
                 expenses={expensesQuery.data ?? []}
                 members={membersQuery.data ?? []}
                 filterMemberId={filterMemberId}

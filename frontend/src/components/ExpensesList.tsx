@@ -74,7 +74,7 @@ export function ExpensesList({
           {expenses.map((expense) => {
             const isConfirming = confirmId === expense.id;
             const isDeleting = deletingId === expense.id;
-            const formattedDate = new Date(expense.createdAt).toLocaleDateString('en-IN', {
+            const formattedDate = new Date(expense.createdAt).toLocaleDateString(undefined, {
               day: 'numeric',
               month: 'short',
               year: 'numeric',
@@ -85,7 +85,10 @@ export function ExpensesList({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm font-semibold text-slate-900 truncate">
+                      <h3
+                        title={expense.title}
+                        className="text-sm font-semibold text-slate-900 truncate"
+                      >
                         {expense.title}
                       </h3>
                       <span className="text-xs text-slate-400">{formattedDate}</span>

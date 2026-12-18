@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express, { Express } from 'express';
+import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { env } from './config/env';
 import { NotFoundError } from './errors/AppError';
@@ -10,6 +11,7 @@ import { apiRouter } from './routes';
 export function createApp(): Express {
   const app = express();
 
+  app.disable('x-powered-by');
   app.use(helmet());
   app.use(
     cors({
@@ -17,11 +19,27 @@ export function createApp(): Express {
       methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     }),
   );
-  app.use(express.json({ limit: '100kb' }));
 
   if (env.nodeEnv !== 'test') {
+    app.use(
+      '/api',
+      rateLimit({
+        windowMs: env.rateLimitWindowMs,
+        max: env.rateLimitMax,
+        standardHeaders: true,
+        legacyHeaders: false,
+        message: {
+          error: {
+            code: 'RATE_LIMITED',
+            message: 'Too many requests, please try again later',
+          },
+        },
+      }),
+    );
     app.use(requestLogger);
   }
+
+  app.use(express.json({ limit: '100kb' }));
 
   app.use('/api', apiRouter);
 

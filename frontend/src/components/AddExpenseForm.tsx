@@ -85,7 +85,7 @@ export function AddExpenseForm({
     try {
       await onCreateExpense({
         title: trimmedTitle,
-        amount: Number(amount.trim()),
+        amount: parsedPaise / 100,
         paidBy,
         participantIds: participantsWithPayer,
         groupId,

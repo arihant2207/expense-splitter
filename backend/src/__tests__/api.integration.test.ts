@@ -319,4 +319,26 @@ describe('expense-splitter API Integration Tests', () => {
     const listRes = await request(app).get(`/api/expenses?groupId=${groupId}`).expect(200);
     expect(listRes.body.expenses).toHaveLength(0);
   });
+
+  it('defaults to the first group when groupId is omitted on expenses and balances endpoints', async () => {
+    const { aaravId, diyaId, kabirId } = await seedGroupWithMembers();
+
+    await request(app)
+      .post('/api/expenses')
+      .send({
+        title: 'Default Group Expense',
+        amount: 300,
+        paidBy: aaravId,
+        participantIds: [aaravId, diyaId, kabirId],
+      })
+      .expect(201);
+
+    const expensesRes = await request(app).get('/api/expenses').expect(200);
+    expect(expensesRes.body.expenses).toHaveLength(1);
+    expect(expensesRes.body.expenses[0].title).toBe('Default Group Expense');
+
+    const balancesRes = await request(app).get('/api/balances').expect(200);
+    expect(balancesRes.body.totalExpenses).toBe(300);
+    expect(balancesRes.body.balances.reduce((s: number, b: { net: number }) => s + b.net, 0)).toBe(0);
+  });
 });

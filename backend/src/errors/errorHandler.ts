@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { env } from '../config/env';
 import { AppError } from './AppError';
 
 interface PgErrorShape {
@@ -29,7 +30,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Invalid request payload',
-        details: err.errors.map((issue) => ({
+        details: err.issues.map((issue) => ({
           field: issue.path.join('.') || undefined,
           message: issue.message,
         })),
@@ -73,8 +74,12 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     }
   }
 
-  // Unexpected error: log internally, return generic message
-  console.error('[UnhandledError]', err);
+  // Unexpected error: log internally (message only in production), return generic message
+  if (env.nodeEnv === 'production') {
+    console.error('[UnhandledError]', err instanceof Error ? err.message : 'Unknown error');
+  } else {
+    console.error('[UnhandledError]', err);
+  }
   res.status(500).json({
     error: {
       code: 'INTERNAL_ERROR',

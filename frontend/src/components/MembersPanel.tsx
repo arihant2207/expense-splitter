@@ -1,7 +1,8 @@
-import { UserPlus, Users } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { FormEvent, Fragment, useState } from 'react';
 import { Member } from '../api/types';
-import { PanelSkeleton } from './Skeleton';
+import { Avatar } from './Avatar';
+import { ListSkeleton } from './Skeleton';
 
 interface MembersPanelProps {
   members: Member[];
@@ -16,6 +17,7 @@ export function MembersPanel({
   onAddMember,
   isAdding,
 }: MembersPanelProps) {
+  const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -30,68 +32,100 @@ export function MembersPanel({
     try {
       await onAddMember(trimmed);
       setName('');
+      setIsEditing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add member');
     }
   }
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-indigo-600" />
-          <h2 className="text-base font-semibold text-slate-900">Members</h2>
-        </div>
-        <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+    <section aria-labelledby="members-heading">
+      <div className="flex items-center justify-between px-1 mb-2">
+        <h2
+          id="members-heading"
+          className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]"
+        >
+          Members
+        </h2>
+        <span className="text-xs font-medium text-[#8E8E93] tabular-money">
           {members.length}
         </span>
       </div>
 
       {isLoading ? (
-        <PanelSkeleton rows={3} />
-      ) : members.length === 0 ? (
-        <p className="text-sm text-slate-500 py-3">No members yet. Add someone to start splitting.</p>
+        <ListSkeleton rows={3} />
       ) : (
-        <ul className="flex flex-wrap gap-2 mb-4">
-          {members.map((m) => (
-            <li
-              key={m.id}
-              className="inline-flex items-center gap-2 rounded-full bg-slate-100 border border-slate-200/80 px-3 py-1 text-sm font-medium text-slate-800"
-            >
-              <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center justify-center">
-                {m.name.charAt(0).toUpperCase()}
-              </span>
-              {m.name}
-            </li>
+        <div className="grouped-surface overflow-hidden">
+          {members.map((m, idx) => (
+            <Fragment key={m.id}>
+              {idx > 0 && <div className="h-px bg-[#E5E5EA] ml-[60px]" />}
+              <div className="animate-item-in flex items-center gap-3 px-4 py-3 min-h-[52px]">
+                <Avatar name={m.name} size="sm" />
+                <span className="text-[15px] font-medium text-[#1C1C1E] truncate">
+                  {m.name}
+                </span>
+              </div>
+            </Fragment>
           ))}
-        </ul>
-      )}
 
-      <form onSubmit={handleSubmit} className="space-y-1.5">
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              if (error) setError(null);
-            }}
-            placeholder="Add member name..."
-            maxLength={100}
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-          />
-          <button
-            type="submit"
-            disabled={isAdding}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 transition-colors"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>{isAdding ? 'Adding...' : 'Add'}</span>
-          </button>
+          {members.length > 0 && <div className="h-px bg-[#E5E5EA] ml-4" />}
+
+          {isEditing ? (
+            <form onSubmit={handleSubmit} className="p-3 space-y-2 animate-item-in">
+              <div className="flex gap-2">
+                <label htmlFor="add-member-input" className="sr-only">
+                  Member name
+                </label>
+                <input
+                  id="add-member-input"
+                  type="text"
+                  autoFocus
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder="Member name..."
+                  maxLength={100}
+                  className="flex-1 min-h-[44px] rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]/60 px-3 py-2 text-[15px] text-[#1C1C1E] focus:bg-white focus:border-[#007AFF] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/20"
+                />
+                <button
+                  type="submit"
+                  disabled={isAdding}
+                  className="min-h-[44px] rounded-full bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 transition-colors shrink-0"
+                >
+                  {isAdding ? 'Adding...' : 'Add'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditing(false);
+                    setName('');
+                    setError(null);
+                  }}
+                  className="min-h-[44px] rounded-full px-3 py-2 text-sm font-medium text-[#6B7280] hover:bg-[#F2F2F7] transition-colors shrink-0"
+                >
+                  Cancel
+                </button>
+              </div>
+              {error && (
+                <p role="alert" className="text-xs font-medium text-[#D92D20]">
+                  {error}
+                </p>
+              )}
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="w-full min-h-[52px] flex items-center gap-2.5 px-4 py-3 text-[15px] font-medium text-[#007AFF] hover:bg-[#F2F2F7]/60 transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF]"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Add member</span>
+            </button>
+          )}
         </div>
-        {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
-      </form>
+      )}
     </section>
   );
 }
-

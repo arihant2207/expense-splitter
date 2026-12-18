@@ -1,105 +1,108 @@
-import { ArrowRight, CheckCircle, Scale } from 'lucide-react';
-import { BalancesResponse } from '../api/types';
+import { Fragment } from 'react';
+import { MemberBalance } from '../api/types';
 import { formatINR } from '../domain/splitPreview';
-import { PanelSkeleton } from './Skeleton';
+import { Avatar } from './Avatar';
+import { ListSkeleton } from './Skeleton';
 
 interface BalancesPanelProps {
-  data: BalancesResponse | undefined;
+  balances: MemberBalance[];
   isLoading: boolean;
 }
 
-export function BalancesPanel({ data, isLoading }: BalancesPanelProps) {
+export function BalancesPanel({ balances, isLoading }: BalancesPanelProps) {
+  const positiveSum = balances
+    .filter((b) => b.net > 0)
+    .reduce((sum, b) => sum + b.net, 0);
+  const hasActivity = positiveSum > 0;
+
   return (
-    <div className="space-y-5">
-      <section className="bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-xl shadow-sm p-5 text-white">
-        <p className="text-xs font-medium uppercase tracking-wider text-indigo-100">
-          Total Group Expenses
-        </p>
-        <p className="text-2xl sm:text-3xl font-bold mt-1 tabular-nums">
-          {isLoading ? '...' : formatINR(data?.totalExpenses ?? 0)}
-        </p>
-      </section>
+    <section aria-labelledby="balances-heading">
+      <div className="flex items-center justify-between px-1 mb-2">
+        <h2
+          id="balances-heading"
+          className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]"
+        >
+          Balances
+        </h2>
+      </div>
 
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <Scale className="w-4 h-4 text-indigo-600" />
-          <h2 className="text-base font-semibold text-slate-900">Member Balances</h2>
-        </div>
-
-        {isLoading ? (
-          <PanelSkeleton rows={3} />
-        ) : !data || data.balances.length === 0 ? (
-          <p className="text-sm text-slate-500">No members in this group yet.</p>
-        ) : (
-          <div className="space-y-2.5">
-            {data.balances.map((b) => {
-              const isPositive = b.net > 0;
-              const isNegative = b.net < 0;
-              return (
-                <div
-                  key={b.memberId}
-                  className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{b.name}</p>
-                    <p className="text-xs text-slate-500 tabular-nums">
-                      Paid {formatINR(b.paid)} · Owes {formatINR(b.owed)}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <span
-                      className={`inline-block text-sm font-semibold tabular-nums ${
-                        isPositive
-                          ? 'text-emerald-600'
-                          : isNegative
-                            ? 'text-rose-600'
-                            : 'text-slate-500'
-                      }`}
-                    >
-                      {isPositive ? `+${formatINR(b.net)}` : formatINR(b.net)}
-                    </span>
-                    <p className="text-[11px] text-slate-400">
-                      {isPositive ? 'gets back' : isNegative ? 'owes' : 'settled'}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+      {/* Single thin diverging summary bar above the grouped list */}
+      {!isLoading && hasActivity && (
+        <div className="mb-3 px-1" aria-hidden="true">
+          <div className="h-1.5 w-full rounded-full bg-[#E5E5EA] overflow-hidden grid grid-cols-2">
+            <div className="flex justify-end gap-0.5 pr-px">
+              {balances
+                .filter((b) => b.net < 0)
+                .map((b) => (
+                  <div
+                    key={b.memberId}
+                    className="h-full bg-[#FF3B30] first:rounded-l-full transition-all duration-200"
+                    style={{ width: `${Math.round((Math.abs(b.net) / positiveSum) * 100)}%` }}
+                  />
+                ))}
+            </div>
+            <div className="flex justify-start gap-0.5 pl-px">
+              {balances
+                .filter((b) => b.net > 0)
+                .map((b) => (
+                  <div
+                    key={b.memberId}
+                    className="h-full bg-[#34C759] last:rounded-r-full transition-all duration-200"
+                    style={{ width: `${Math.round((b.net / positiveSum) * 100)}%` }}
+                  />
+                ))}
+            </div>
           </div>
-        )}
-      </section>
-
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <CheckCircle className="w-4 h-4 text-emerald-600" />
-          <h2 className="text-base font-semibold text-slate-900">Settle Up</h2>
         </div>
+      )}
 
-        {isLoading ? (
-          <PanelSkeleton rows={2} />
-        ) : !data || data.settlements.length === 0 ? (
-          <p className="text-sm text-slate-500">All balances are settled.</p>
-        ) : (
-          <ul className="space-y-2.5">
-            {data.settlements.map((s, idx) => (
-              <li
-                key={`${s.from}-${s.to}-${idx}`}
-                className="flex items-center justify-between rounded-lg border border-emerald-200/70 bg-emerald-50/50 px-3.5 py-2.5 text-sm"
-              >
-                <div className="flex items-center gap-2 font-medium text-slate-800">
-                  <span>{s.fromName}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{s.toName}</span>
+      {isLoading ? (
+        <ListSkeleton rows={3} />
+      ) : balances.length === 0 ? (
+        <div className="grouped-surface px-4 py-6 text-center text-sm text-[#6B7280]">
+          No members in this group yet.
+        </div>
+      ) : (
+        <div className="grouped-surface overflow-hidden">
+          {balances.map((b, idx) => {
+            const isPositive = b.net > 0;
+            const isNegative = b.net < 0;
+
+            return (
+              <Fragment key={b.memberId}>
+                {idx > 0 && <div className="h-px bg-[#E5E5EA] ml-[64px]" />}
+                <div className="animate-item-in flex items-center justify-between gap-3 px-4 py-3.5 min-h-[60px]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar name={b.name} size="sm" />
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-medium text-[#1C1C1E] truncate">{b.name}</p>
+                      <p className="text-xs text-[#6B7280] tabular-money truncate">
+                        Paid {formatINR(b.paid)} · Share {formatINR(b.owed)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`text-[15px] font-semibold tabular-money shrink-0 ${
+                      isPositive
+                        ? 'text-[#1F9D45]'
+                        : isNegative
+                          ? 'text-[#D92D20]'
+                          : 'text-[#8E8E93]'
+                    }`}
+                  >
+                    {isPositive
+                      ? `+${formatINR(b.net)}`
+                      : isNegative
+                        ? `-${formatINR(Math.abs(b.net))}`
+                        : 'Settled'}
+                  </span>
                 </div>
-                <span className="font-semibold text-emerald-700 tabular-nums">
-                  {formatINR(s.amount)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+              </Fragment>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
-

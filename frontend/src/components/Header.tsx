@@ -1,4 +1,4 @@
-import { Plus, Wallet } from 'lucide-react';
+import { ChevronDown, Plus, Split, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { Group } from '../api/types';
 
@@ -39,38 +39,39 @@ export function Header({
   }
 
   return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-            <Wallet className="w-5 h-5" />
+    <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-[#E5E5EA]">
+      <div className="max-w-[1100px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-[#007AFF] text-white flex items-center justify-center shadow-sm shrink-0">
+            <Split className="w-4 h-4" aria-hidden="true" />
           </div>
-          <div>
-            <h1 className="text-base sm:text-lg font-semibold text-slate-900 leading-tight">
-              expense-splitter
-            </h1>
-            <p className="text-xs text-slate-500 hidden sm:block">
-              Exact paise ledger &amp; group settlement
-            </p>
-          </div>
+          <span className="text-[15px] sm:text-base font-semibold tracking-tight text-[#1C1C1E] truncate">
+            expense-splitter
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="group-select" className="sr-only">
-            Active Group
-          </label>
-          <select
-            id="group-select"
-            value={selectedGroupId ?? ''}
-            onChange={(e) => onSelectGroup(Number(e.target.value))}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-          >
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="relative">
+            <label htmlFor="group-select" className="sr-only">
+              Active Group
+            </label>
+            <select
+              id="group-select"
+              value={selectedGroupId ?? ''}
+              onChange={(e) => onSelectGroup(Number(e.target.value))}
+              className="appearance-none min-h-[40px] rounded-full border border-black/10 bg-[#F2F2F7] hover:bg-[#E5E5EA]/70 pl-3.5 pr-8 py-1.5 text-sm font-medium text-[#1C1C1E] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] max-w-[130px] sm:max-w-[200px] truncate"
+            >
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-4 h-4 text-[#8E8E93] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            />
+          </div>
 
           <button
             type="button"
@@ -78,49 +79,54 @@ export function Header({
               setShowNewGroup((v) => !v);
               setError(null);
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            aria-expanded={showNewGroup}
+            aria-label={showNewGroup ? 'Close new group form' : 'New Group'}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-sm font-medium text-[#007AFF] hover:bg-[#F2F2F7] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
           >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">New Group</span>
+            {showNewGroup ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span className="hidden sm:inline">{showNewGroup ? 'Close' : 'New Group'}</span>
           </button>
         </div>
       </div>
 
       {showNewGroup && (
-        <div className="border-t border-slate-100 bg-slate-50/80 px-4 sm:px-6 lg:px-8 py-3">
+        <div className="border-t border-[#E5E5EA] bg-white/95 px-4 sm:px-6 py-3 animate-item-in">
           <form
             onSubmit={handleSubmit}
-            className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center gap-2"
+            className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center gap-2.5"
           >
+            <label htmlFor="new-group-name" className="sr-only">
+              New group name
+            </label>
             <input
+              id="new-group-name"
               type="text"
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
-              placeholder="e.g. Ladakh Roadtrip"
+              placeholder="New group name (e.g. Ladakh Roadtrip)"
               maxLength={100}
-              className="flex-1 max-w-xs rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="flex-1 max-w-sm min-h-[44px] rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]/60 px-3.5 py-2 text-[15px] text-[#1C1C1E] focus:bg-white focus:border-[#007AFF] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/20"
             />
             <div className="flex items-center gap-2">
               <button
                 type="submit"
                 disabled={isCreatingGroup}
-                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="min-h-[44px] rounded-full bg-[#007AFF] hover:bg-[#0066D6] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 transition-colors"
               >
-                {isCreatingGroup ? 'Creating...' : 'Create'}
+                {isCreatingGroup ? 'Creating...' : 'Create Group'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowNewGroup(false)}
-                className="rounded-lg px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-200/60"
+                className="min-h-[44px] rounded-full px-3.5 py-2 text-sm font-medium text-[#6B7280] hover:bg-[#F2F2F7] transition-colors"
               >
                 Cancel
               </button>
             </div>
-            {error && <p className="text-xs text-rose-600 font-medium">{error}</p>}
+            {error && <p className="text-xs font-medium text-[#D92D20]">{error}</p>}
           </form>
         </div>
       )}
     </header>
   );
 }
-

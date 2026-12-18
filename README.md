@@ -2,6 +2,12 @@
 
 A production-quality Expense & Split Management System built with **Node.js + Express + TypeScript + PostgreSQL (`pg`)** and **React + Vite + Tailwind CSS + TanStack Query**.
 
+## Screenshots
+
+| Desktop | Mobile |
+| :--- | :--- |
+| ![Desktop Dashboard](docs/screenshot.png) | ![Mobile Dashboard](docs/screenshot-mobile.png) |
+
 ## Features
 
 - **Exact Integer-Paise Money Arithmetic**: Zero floating-point math. All amounts are stored as `BIGINT` paise and converted at the API boundary.
@@ -123,7 +129,22 @@ Lists expenses newest-first. If `memberId` is provided, returns expenses where t
 Deletes an expense (`204 No Content`, `404` if not found, `400` if invalid ID).
 
 ### `GET /api/balances?groupId=`
-Returns per-member `{ memberId, name, paid, owed, net }`, `totalExpenses`, and `settlements`.
+Response (`200 OK`, e.g. Aarav pays 900 split among Aarav, Diya, Kabir; Diya pays 300 split among Aarav and Diya):
+```json
+{
+  "groupId": 11,
+  "totalExpenses": 1200,
+  "balances": [
+    { "memberId": 26, "name": "Aarav", "paid": 900, "owed": 450, "net": 450 },
+    { "memberId": 27, "name": "Diya", "paid": 300, "owed": 450, "net": -150 },
+    { "memberId": 28, "name": "Kabir", "paid": 0, "owed": 300, "net": -300 }
+  ],
+  "settlements": [
+    { "from": 28, "fromName": "Kabir", "to": 26, "toName": "Aarav", "amount": 300, "amountPaise": 30000 },
+    { "from": 27, "fromName": "Diya", "to": 26, "toName": "Aarav", "amount": 150, "amountPaise": 15000 }
+  ]
+}
+```
 
 ## Assumptions & Documentation
 - See [docs/BALANCE_LOGIC.md](docs/BALANCE_LOGIC.md) for the integer-paise split algorithm, zero-sum invariant, assignment discrepancy note, and settlement algorithm.
@@ -132,6 +153,6 @@ Returns per-member `{ memberId, name, paid, owed, net }`, `totalExpenses`, and `
 
 ## Known Limitations & Status
 - **No Authentication / Authorization**: Authentication and user accounts are intentionally out of scope for this assessment, so anyone with access to the running app or API can read and modify group data.
-- **Completed & Verified**: Pure `/domain` money/split/balance/settlement engine (99.2% coverage), Express + `pg` backend with migrations & seed, 25 passing backend unit/integration tests (`pg-mem` fallback when `TEST_DATABASE_URL` is unset), 3 passing frontend `splitPreview` unit tests, ESLint + TypeScript strict checks + Vite production build.
-- **Not Run on Build Host**: Live `docker compose up`, `npm run migrate`, `npm run seed`, `TEST_DATABASE_URL` integration run against PostgreSQL, and `docs/screenshot.png` capture were not executed locally because Docker and PostgreSQL are not installed on this machine. A GitHub Actions workflow (`.github/workflows/ci.yml`) is included to run the full suite against a PostgreSQL 16 service container.
+- **Completed & Verified**: Pure `/domain` money/split/balance/settlement engine (99.2% coverage), Express + `pg` backend with migrations & seed verified against Neon PostgreSQL, 25 passing backend unit/integration tests verified against both `TEST_DATABASE_URL` (Neon PostgreSQL) and `pg-mem`, 3 passing frontend `splitPreview` unit tests, ESLint + TypeScript strict checks + Vite production build, and live UI screenshots ([docs/screenshot.png](docs/screenshot.png), [docs/screenshot-mobile.png](docs/screenshot-mobile.png)).
+- **Not Run on Build Host**: `docker compose up -d` was not executed locally because Docker is not installed on this machine (remote Neon PostgreSQL was used instead). A GitHub Actions workflow (`.github/workflows/ci.yml`) is included to run the full suite against a PostgreSQL 16 service container.
 

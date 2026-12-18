@@ -139,7 +139,7 @@ export function App() {
         {groupsQuery.isError ? (
           <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center">
             <p className="text-sm font-semibold text-rose-900">
-              Could not connect to SplitWise-Mini API
+              Could not connect to expense-splitter API
             </p>
             <p className="text-xs text-rose-700 mt-1">
               Make sure the backend server is running and the database is migrated.
@@ -197,3 +197,4 @@ export function App() {
 }
 
 export default App;
+

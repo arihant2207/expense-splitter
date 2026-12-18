@@ -127,7 +127,7 @@ async function seedGroupWithMembers(): Promise<{
   };
 }
 
-describe('SplitWise-Mini API Integration Tests', () => {
+describe('expense-splitter API Integration Tests', () => {
   it('GET /api/health returns 200 ok', async () => {
     const res = await request(app).get('/api/health').expect(200);
     expect(res.body.status).toBe('ok');

@@ -1,7 +1,7 @@
 {
-  "name": "splitwise-mini-backend",
+  "name": "expense-splitter-backend",
   "version": "1.0.0",
-  "description": "SplitWise-Mini backend API with explicit PostgreSQL transactions and integer-paise money arithmetic",
+  "description": "expense-splitter backend API with explicit PostgreSQL transactions and integer-paise money arithmetic",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",

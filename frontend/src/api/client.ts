@@ -102,3 +102,4 @@ export const apiClient = {
     return requestJson<BalancesResponse>(`/balances${query}`);
   },
 };
+

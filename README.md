@@ -1,4 +1,4 @@
-# SplitWise-Mini
+# expense-splitter
 
 A production-quality Expense & Split Management System built with **Node.js + Express + TypeScript + PostgreSQL (`pg`)** and **React + Vite + Tailwind CSS + TanStack Query**.
 
@@ -132,3 +132,4 @@ Returns per-member `{ memberId, name, paid, owed, net }`, `totalExpenses`, and `
 ## Status / Known Gaps
 - **Completed**: Pure `/domain` money/split/balance/settlement engine (99.2% coverage), Express + `pg` backend with migrations & seed, 23 passing unit & integration tests, React + TanStack Query frontend dashboard with production build verified.
 - **Not run in this environment**: Live `docker compose up` + `npm run migrate` / `npm run seed` against a running PostgreSQL server (Docker/PostgreSQL are not installed on the build host), and `docs/screenshot.png` capture.
+

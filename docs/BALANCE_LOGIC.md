@@ -1,6 +1,6 @@
 # Balance, Split & Settlement Logic
 
-All monetary values in **SplitWise-Mini** are stored and computed exclusively as **integer paise** (`BIGINT` in PostgreSQL, safe integers in TypeScript). Floating-point numbers are never used for financial arithmetic; rupees ↔ paise conversion happens strictly at the API boundary (`rupeesToPaise` / `paiseToRupees`).
+All monetary values in **expense-splitter** are stored and computed exclusively as **integer paise** (`BIGINT` in PostgreSQL, safe integers in TypeScript). Floating-point numbers are never used for financial arithmetic; rupees ↔ paise conversion happens strictly at the API boundary (`rupeesToPaise` / `paiseToRupees`).
 
 ## 1. Equal Split & Deterministic Remainder Distribution
 
@@ -55,3 +55,4 @@ Consider group **Goa Trip** with members **Aarav (A)**, **Diya (D)**, **Kabir (K
 For the worked example above, this produces 2 transfers:
 - **Kabir → Aarav**: `₹300.00`
 - **Diya → Aarav**: `₹150.00`
+

@@ -56,3 +56,4 @@ export function formatINR(amountInRupees: number): string {
 export function formatPaiseINR(paise: number): string {
   return formatINR(paise / 100);
 }
+

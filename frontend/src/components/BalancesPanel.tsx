@@ -102,3 +102,4 @@ export function BalancesPanel({ data, isLoading }: BalancesPanelProps) {
     </div>
   );
 }
+

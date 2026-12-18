@@ -5,7 +5,7 @@ import { pool } from './db/pool';
 const app = createApp();
 
 const server = app.listen(env.port, () => {
-  process.stdout.write(`SplitWise-Mini API listening on http://localhost:${env.port}\n`);
+  process.stdout.write(`expense-splitter API listening on http://localhost:${env.port}\n`);
 });
 
 async function shutdown(signal: string): Promise<void> {

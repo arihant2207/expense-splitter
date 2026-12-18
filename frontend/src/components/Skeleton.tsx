@@ -7,3 +7,4 @@ export function PanelSkeleton({ rows = 3 }: { rows?: number }) {
     </div>
   );
 }
+

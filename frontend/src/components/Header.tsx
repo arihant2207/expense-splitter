@@ -47,7 +47,7 @@ export function Header({
           </div>
           <div>
             <h1 className="text-base sm:text-lg font-semibold text-slate-900 leading-tight">
-              SplitWise-Mini
+              expense-splitter
             </h1>
             <p className="text-xs text-slate-500 hidden sm:block">
               Exact paise ledger &amp; group settlement
@@ -123,3 +123,4 @@ export function Header({
     </header>
   );
 }
+

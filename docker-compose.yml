@@ -1,21 +1,22 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: splitwise_mini_db
+    container_name: expense_splitter_db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-splitwise}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-splitwise_secret}
-      POSTGRES_DB: ${POSTGRES_DB:-splitwise_mini}
+      POSTGRES_USER: ${POSTGRES_USER:-expense_splitter}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-expense_splitter_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-expense_splitter}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-splitwise} -d ${POSTGRES_DB:-splitwise_mini}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-expense_splitter} -d ${POSTGRES_DB:-expense_splitter}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
 volumes:
   postgres_data:
+

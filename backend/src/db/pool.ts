@@ -17,16 +17,21 @@ export async function withTransaction<T>(
   targetPool: Pool = pool,
 ): Promise<T> {
   const client = await targetPool.connect();
+  let rollbackError: unknown;
   try {
     await client.query('BEGIN');
     const result = await fn(client);
     await client.query('COMMIT');
     return result;
   } catch (err) {
-    await client.query('ROLLBACK');
+    try {
+      await client.query('ROLLBACK');
+    } catch (rbErr) {
+      rollbackError = rbErr;
+    }
     throw err;
   } finally {
-    client.release();
+    client.release(rollbackError instanceof Error ? rollbackError : Boolean(rollbackError));
   }
 }
 

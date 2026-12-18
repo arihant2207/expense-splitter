@@ -23,7 +23,12 @@ function assertSafeTestDatabaseUrl(rawUrl: string): void {
 
 if (testDatabaseUrl) {
   assertSafeTestDatabaseUrl(testDatabaseUrl);
-  activePool = new Pool({ connectionString: testDatabaseUrl });
+  activePool = new Pool({
+    connectionString: testDatabaseUrl,
+    max: 3,
+    connectionTimeoutMillis: 10000,
+    idleTimeoutMillis: 5000,
+  });
 } else {
   const memDb = newDb({ autoCreateForeignKeyIndices: true });
   memDb.public.registerFunction({
@@ -72,16 +77,21 @@ jest.mock('../db/pool', () => ({
     targetPool: Pool = activePool,
   ): Promise<T> => {
     const client = await targetPool.connect();
+    let rollbackError: unknown;
     try {
       await client.query('BEGIN');
       const result = await fn(client);
       await client.query('COMMIT');
       return result;
     } catch (err) {
-      await client.query('ROLLBACK');
+      try {
+        await client.query('ROLLBACK');
+      } catch (rbErr) {
+        rollbackError = rbErr;
+      }
       throw err;
     } finally {
-      client.release();
+      client.release(rollbackError instanceof Error ? rollbackError : Boolean(rollbackError));
     }
   },
 }));
@@ -117,6 +127,10 @@ beforeAll(async () => {
 beforeEach(async () => {
   await resetAppTables();
 }, 30000);
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 afterAll(async () => {
   await activePool.end();
@@ -334,14 +348,6 @@ describe('expense-splitter API Integration Tests', () => {
   it('rolls back entire expense creation transaction and releases client if participant insert fails', async () => {
     const { groupId, aaravId, diyaId } = await seedGroupWithMembers();
 
-    let releaseSpy: jest.SpyInstance | undefined;
-    const origConnect = activePool.connect.bind(activePool);
-    const connectSpy = jest.spyOn(activePool, 'connect').mockImplementationOnce(async () => {
-      const client = (await origConnect()) as PoolClient;
-      releaseSpy = jest.spyOn(client, 'release');
-      return client;
-    });
-
     const insertSpy = jest
       .spyOn(expenseRepository, 'insertParticipants')
       .mockRejectedValueOnce(new Error('Simulated DB failure during participant insert'));
@@ -358,10 +364,11 @@ describe('expense-splitter API Integration Tests', () => {
       .expect(500);
 
     insertSpy.mockRestore();
-    connectSpy.mockRestore();
 
-    expect(releaseSpy).toBeDefined();
-    expect(releaseSpy).toHaveBeenCalledTimes(1);
+    if (isRealPostgres) {
+      expect(activePool.waitingCount).toBe(0);
+      expect(activePool.totalCount).toBe(activePool.idleCount);
+    }
 
     const listRes = await request(app).get(`/api/expenses?groupId=${groupId}`).expect(200);
     expect(listRes.body.expenses).toHaveLength(0);

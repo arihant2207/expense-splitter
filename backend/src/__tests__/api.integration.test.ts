@@ -305,10 +305,18 @@ describe('expense-splitter API Integration Tests', () => {
     expect(balancesAfterDelete.body.totalExpenses).toBe(0);
   });
 
-  it('rolls back entire expense creation transaction if participant insert fails', async () => {
+  it('rolls back entire expense creation transaction and releases client if participant insert fails', async () => {
     const { groupId, aaravId, diyaId } = await seedGroupWithMembers();
 
-    const spy = jest
+    let releaseSpy: jest.SpyInstance | undefined;
+    const origConnect = activePool.connect.bind(activePool);
+    const connectSpy = jest.spyOn(activePool, 'connect').mockImplementationOnce(async () => {
+      const client = (await origConnect()) as PoolClient;
+      releaseSpy = jest.spyOn(client, 'release');
+      return client;
+    });
+
+    const insertSpy = jest
       .spyOn(expenseRepository, 'insertParticipants')
       .mockRejectedValueOnce(new Error('Simulated DB failure during participant insert'));
 
@@ -323,7 +331,11 @@ describe('expense-splitter API Integration Tests', () => {
       })
       .expect(500);
 
-    spy.mockRestore();
+    insertSpy.mockRestore();
+    connectSpy.mockRestore();
+
+    expect(releaseSpy).toBeDefined();
+    expect(releaseSpy).toHaveBeenCalledTimes(1);
 
     const listRes = await request(app).get(`/api/expenses?groupId=${groupId}`).expect(200);
     expect(listRes.body.expenses).toHaveLength(0);

@@ -8,9 +8,22 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 dotenv.config();
 
 let activePool: Pool;
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const isRealPostgres = Boolean(testDatabaseUrl);
 
-if (process.env.TEST_DATABASE_URL) {
-  activePool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+function assertSafeTestDatabaseUrl(rawUrl: string): void {
+  const parsed = new URL(rawUrl);
+  const dbName = parsed.pathname.replace(/^\//, '').toLowerCase();
+  if (!dbName.includes('test')) {
+    throw new Error(
+      `Refusing to run destructive test reset against database "${dbName}": TEST_DATABASE_URL database name must contain "test"`,
+    );
+  }
+}
+
+if (testDatabaseUrl) {
+  assertSafeTestDatabaseUrl(testDatabaseUrl);
+  activePool = new Pool({ connectionString: testDatabaseUrl });
 } else {
   const memDb = newDb({ autoCreateForeignKeyIndices: true });
   memDb.public.registerFunction({
@@ -79,20 +92,35 @@ import { expenseRepository } from '../repositories/expenseRepository';
 
 const app = createApp();
 
+async function resetAppTables(): Promise<void> {
+  if (isRealPostgres) {
+    if (!testDatabaseUrl) {
+      throw new Error('TEST_DATABASE_URL is required for TRUNCATE reset');
+    }
+    assertSafeTestDatabaseUrl(testDatabaseUrl);
+    await activePool.query(
+      'TRUNCATE TABLE expense_participants, expenses, members, groups RESTART IDENTITY CASCADE',
+    );
+  } else {
+    await activePool.query('DELETE FROM expense_participants');
+    await activePool.query('DELETE FROM expenses');
+    await activePool.query('DELETE FROM members');
+    await activePool.query('DELETE FROM groups');
+  }
+}
+
 beforeAll(async () => {
   await runMigrations(activePool);
-});
+  await resetAppTables();
+}, 30000);
 
 beforeEach(async () => {
-  await activePool.query('DELETE FROM expense_participants');
-  await activePool.query('DELETE FROM expenses');
-  await activePool.query('DELETE FROM members');
-  await activePool.query('DELETE FROM groups');
-});
+  await resetAppTables();
+}, 30000);
 
 afterAll(async () => {
   await activePool.end();
-});
+}, 30000);
 
 async function seedGroupWithMembers(): Promise<{
   groupId: number;
@@ -100,27 +128,25 @@ async function seedGroupWithMembers(): Promise<{
   diyaId: number;
   kabirId: number;
 }> {
-  const groupRes = await request(app).post('/api/groups').send({ name: 'Goa Trip' }).expect(201);
-  const groupId = groupRes.body.group.id as number;
+  const groupRes = await activePool.query<{ id: number }>(
+    'INSERT INTO groups (name) VALUES ($1) RETURNING id',
+    ['Goa Trip'],
+  );
+  const groupId = groupRes.rows[0].id;
 
-  const aarav = await request(app)
-    .post('/api/members')
-    .send({ name: 'Aarav', groupId })
-    .expect(201);
-  const diya = await request(app)
-    .post('/api/members')
-    .send({ name: 'Diya', groupId })
-    .expect(201);
-  const kabir = await request(app)
-    .post('/api/members')
-    .send({ name: 'Kabir', groupId })
-    .expect(201);
+  const membersRes = await activePool.query<{ id: number; name: string }>(
+    `INSERT INTO members (group_id, name)
+     VALUES ($1, 'Aarav'), ($1, 'Diya'), ($1, 'Kabir')
+     RETURNING id, name`,
+    [groupId],
+  );
 
+  const byName = new Map(membersRes.rows.map((r) => [r.name, r.id]));
   return {
     groupId,
-    aaravId: aarav.body.member.id as number,
-    diyaId: diya.body.member.id as number,
-    kabirId: kabir.body.member.id as number,
+    aaravId: byName.get('Aarav')!,
+    diyaId: byName.get('Diya')!,
+    kabirId: byName.get('Kabir')!,
   };
 }
 

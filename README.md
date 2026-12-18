@@ -71,7 +71,7 @@ npm test
 npm run test:coverage
 ```
 - **Unit tests** (`src/domain/__tests__/domain.test.ts` and `src/__tests__/bigint.test.ts`) run purely in-memory with zero database dependency.
-- **Integration tests** (`src/__tests__/api.integration.test.ts`) run against **real PostgreSQL** when `TEST_DATABASE_URL` is set (in `.env` or environment variables), and fall back to **in-memory `pg-mem`** when `TEST_DATABASE_URL` is unset. Never point `TEST_DATABASE_URL` at your development database, as integration tests truncate/delete rows between test cases.
+- **Integration tests** (`src/__tests__/api.integration.test.ts`) run against **real PostgreSQL** when `TEST_DATABASE_URL` is set (in `.env` or environment variables), and fall back to **in-memory `pg-mem`** when `TEST_DATABASE_URL` is unset. As a safety guard, integration tests **refuse** to run `TRUNCATE` unless `TEST_DATABASE_URL` points to a database whose name contains `"test"` (e.g. `expense_splitter_test`), ensuring development data (`DATABASE_URL`) can never be wiped.
 
 ## API Reference
 

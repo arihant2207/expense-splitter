@@ -88,7 +88,11 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   if (env.nodeEnv === 'production') {
     console.error('[UnhandledError]', err instanceof Error ? err.message : 'Unknown error');
   } else {
-    console.error('[UnhandledError]', err);
+    const pgCode = isPgError(err) ? err.code : undefined;
+    console.error('[UnhandledError]', {
+      message: err instanceof Error ? err.message : String(err),
+      ...(pgCode ? { code: pgCode } : {}),
+    });
   }
   res.status(500).json({
     error: {

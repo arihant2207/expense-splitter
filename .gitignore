@@ -3,6 +3,7 @@ node_modules/
 dist/
 build/
 coverage/
+*.tsbuildinfo
 
 # Environment files
 .env
@@ -18,3 +19,4 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+

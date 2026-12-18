@@ -3,13 +3,10 @@ import { Pool, PoolClient } from 'pg';
 import request from 'supertest';
 
 let activePool: Pool;
-let memBackupRestore: (() => void) | null = null;
-let useMemDb = false;
 
 if (process.env.TEST_DATABASE_URL) {
   activePool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
 } else {
-  useMemDb = true;
   const memDb = newDb({ autoCreateForeignKeyIndices: true });
   memDb.public.registerFunction({
     name: 'trim',
@@ -25,10 +22,6 @@ if (process.env.TEST_DATABASE_URL) {
   });
   const pgAdapter = memDb.adapters.createPg();
   activePool = new pgAdapter.Pool() as unknown as Pool;
-  memBackupRestore = () => {
-    // Capture snapshot on BEGIN, restore on ROLLBACK in test harness
-  };
-  void memBackupRestore;
   const originalConnect = activePool.connect.bind(activePool);
   (activePool as unknown as { connect: () => Promise<PoolClient> }).connect = async () => {
     const client = await originalConnect();
@@ -51,7 +44,6 @@ if (process.env.TEST_DATABASE_URL) {
     return client;
   };
 }
-void useMemDb;
 
 jest.mock('../db/pool', () => ({
   get pool() {

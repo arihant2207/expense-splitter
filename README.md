@@ -129,7 +129,8 @@ Returns per-member `{ memberId, name, paid, owed, net }`, `totalExpenses`, and `
 - If `groupId` is omitted on `/api/members`, `/api/expenses`, or `/api/balances`, the API defaults to the first group in the database.
 - Payer is always included in the split; omitting `paidBy` from `participantIds` automatically adds them.
 
-## Status / Known Gaps
-- **Completed**: Pure `/domain` money/split/balance/settlement engine (99.2% coverage), Express + `pg` backend with migrations & seed, 23 passing unit & integration tests, React + TanStack Query frontend dashboard with production build verified.
-- **Not run in this environment**: Live `docker compose up` + `npm run migrate` / `npm run seed` against a running PostgreSQL server (Docker/PostgreSQL are not installed on the build host), and `docs/screenshot.png` capture.
+## Known Limitations & Status
+- **No Authentication / Authorization**: Authentication and user accounts are intentionally out of scope for this assessment, so anyone with access to the running app or API can read and modify group data.
+- **Completed & Verified**: Pure `/domain` money/split/balance/settlement engine (99.2% coverage), Express + `pg` backend with migrations & seed, 25 passing backend unit/integration tests (`pg-mem` fallback when `TEST_DATABASE_URL` is unset), 3 passing frontend `splitPreview` unit tests, ESLint + TypeScript strict checks + Vite production build.
+- **Not Run on Build Host**: Live `docker compose up`, `npm run migrate`, `npm run seed`, `TEST_DATABASE_URL` integration run against PostgreSQL, and `docs/screenshot.png` capture were not executed locally because Docker and PostgreSQL are not installed on this machine. A GitHub Actions workflow (`.github/workflows/ci.yml`) is included to run the full suite against a PostgreSQL 16 service container.
 

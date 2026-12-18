@@ -44,3 +44,4 @@ describe('frontend splitPreview parity with backend domain', () => {
     ]);
   });
 });
+

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { apiClient } from './api/client';
 import { CreateExpensePayload } from './api/types';
 import { AddExpenseForm } from './components/AddExpenseForm';
@@ -33,28 +33,24 @@ export function App() {
     queryFn: apiClient.getGroups,
   });
 
-  useEffect(() => {
-    if (groupsQuery.data && groupsQuery.data.length > 0 && selectedGroupId === undefined) {
-      setSelectedGroupId(groupsQuery.data[0].id);
-    }
-  }, [groupsQuery.data, selectedGroupId]);
+  const activeGroupId = selectedGroupId ?? groupsQuery.data?.[0]?.id;
 
   const membersQuery = useQuery({
-    queryKey: ['members', selectedGroupId],
-    queryFn: () => apiClient.getMembers(selectedGroupId),
-    enabled: selectedGroupId !== undefined,
+    queryKey: ['members', activeGroupId],
+    queryFn: () => apiClient.getMembers(activeGroupId),
+    enabled: activeGroupId !== undefined,
   });
 
   const expensesQuery = useQuery({
-    queryKey: ['expenses', selectedGroupId, filterMemberId],
-    queryFn: () => apiClient.getExpenses(selectedGroupId, filterMemberId),
-    enabled: selectedGroupId !== undefined,
+    queryKey: ['expenses', activeGroupId, filterMemberId],
+    queryFn: () => apiClient.getExpenses(activeGroupId, filterMemberId),
+    enabled: activeGroupId !== undefined,
   });
 
   const balancesQuery = useQuery({
-    queryKey: ['balances', selectedGroupId],
-    queryFn: () => apiClient.getBalances(selectedGroupId),
-    enabled: selectedGroupId !== undefined,
+    queryKey: ['balances', activeGroupId],
+    queryFn: () => apiClient.getBalances(activeGroupId),
+    enabled: activeGroupId !== undefined,
   });
 
   const createGroupMutation = useMutation({
@@ -71,11 +67,11 @@ export function App() {
   });
 
   const createMemberMutation = useMutation({
-    mutationFn: (name: string) => apiClient.createMember(name, selectedGroupId),
+    mutationFn: (name: string) => apiClient.createMember(name, activeGroupId),
     onSuccess: async (member) => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['members', selectedGroupId] }),
-        queryClient.invalidateQueries({ queryKey: ['balances', selectedGroupId] }),
+        queryClient.invalidateQueries({ queryKey: ['members', activeGroupId] }),
+        queryClient.invalidateQueries({ queryKey: ['balances', activeGroupId] }),
       ]);
       addToast('success', `${member.name} added to group`);
     },
@@ -88,8 +84,8 @@ export function App() {
     mutationFn: (payload: CreateExpensePayload) => apiClient.createExpense(payload),
     onSuccess: async (expense) => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['expenses', selectedGroupId] }),
-        queryClient.invalidateQueries({ queryKey: ['balances', selectedGroupId] }),
+        queryClient.invalidateQueries({ queryKey: ['expenses', activeGroupId] }),
+        queryClient.invalidateQueries({ queryKey: ['balances', activeGroupId] }),
       ]);
       addToast('success', `Added "${expense.title}"`);
     },
@@ -105,8 +101,8 @@ export function App() {
     },
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['expenses', selectedGroupId] }),
-        queryClient.invalidateQueries({ queryKey: ['balances', selectedGroupId] }),
+        queryClient.invalidateQueries({ queryKey: ['expenses', activeGroupId] }),
+        queryClient.invalidateQueries({ queryKey: ['balances', activeGroupId] }),
       ]);
       addToast('success', 'Expense deleted');
     },
@@ -127,7 +123,7 @@ export function App() {
     <div className="min-h-screen flex flex-col">
       <Header
         groups={groupsQuery.data ?? []}
-        selectedGroupId={selectedGroupId}
+        selectedGroupId={activeGroupId}
         onSelectGroup={handleSelectGroup}
         onCreateGroup={async (name) => {
           await createGroupMutation.mutateAsync(name);
@@ -149,7 +145,7 @@ export function App() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-4 space-y-6">
               <MembersPanel
-                key={`members-${selectedGroupId ?? 'none'}`}
+                key={`members-${activeGroupId ?? 'none'}`}
                 members={membersQuery.data ?? []}
                 isLoading={membersQuery.isLoading}
                 onAddMember={async (name) => {
@@ -159,8 +155,8 @@ export function App() {
               />
 
               <AddExpenseForm
-                key={`add-expense-${selectedGroupId ?? 'none'}`}
-                groupId={selectedGroupId}
+                key={`add-expense-${activeGroupId ?? 'none'}`}
+                groupId={activeGroupId}
                 members={membersQuery.data ?? []}
                 onCreateExpense={async (payload) => {
                   await createExpenseMutation.mutateAsync(payload);
@@ -171,7 +167,7 @@ export function App() {
 
             <div className="lg:col-span-5">
               <ExpensesList
-                key={`expenses-${selectedGroupId ?? 'none'}`}
+                key={`expenses-${activeGroupId ?? 'none'}`}
                 expenses={expensesQuery.data ?? []}
                 members={membersQuery.data ?? []}
                 filterMemberId={filterMemberId}

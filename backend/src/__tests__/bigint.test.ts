@@ -74,3 +74,4 @@ describe('BIGINT string-to-number conversion at repository boundary', () => {
     expect(summary.balances.map((b) => b.netPaise)).toEqual([45000, -15000, -30000]);
   });
 });
+

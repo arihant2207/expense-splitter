@@ -1,5 +1,5 @@
 import { PlusCircle } from 'lucide-react';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 import { CreateExpensePayload, Member } from '../api/types';
 import {
   computeEqualSplitPreview,
@@ -23,28 +23,30 @@ export function AddExpenseForm({
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [paidBy, setPaidBy] = useState<number>(0);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [excludedIds, setExcludedIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (members.length === 0) {
-      setPaidBy(0);
-      setSelectedIds([]);
-      return;
-    }
-    const memberIds = members.map((m) => m.id);
-    setPaidBy((prev) => (memberIds.includes(prev) ? prev : memberIds[0]));
-    setSelectedIds(memberIds);
-  }, [members]);
+  const effectivePaidBy = useMemo(() => {
+    if (members.length === 0) return 0;
+    return members.some((m) => m.id === paidBy) ? paidBy : members[0].id;
+  }, [members, paidBy]);
+
+  const selectedIds = useMemo(
+    () =>
+      members
+        .map((m) => m.id)
+        .filter((id) => id === effectivePaidBy || !excludedIds.includes(id)),
+    [members, effectivePaidBy, excludedIds],
+  );
 
   function handlePaidByChange(newPaidBy: number) {
     setPaidBy(newPaidBy);
-    setSelectedIds((prev) => (prev.includes(newPaidBy) ? prev : [...prev, newPaidBy]));
+    setExcludedIds((prev) => prev.filter((id) => id !== newPaidBy));
   }
 
   function toggleParticipant(memberId: number) {
-    if (memberId === paidBy) return; // Payer is locked on
-    setSelectedIds((prev) =>
+    if (memberId === effectivePaidBy) return; // Payer is locked on
+    setExcludedIds((prev) =>
       prev.includes(memberId) ? prev.filter((id) => id !== memberId) : [...prev, memberId],
     );
   }
@@ -52,9 +54,9 @@ export function AddExpenseForm({
   const parsedPaise = useMemo(() => parseRupeesToPaise(amount), [amount]);
 
   const previewShares = useMemo(() => {
-    if (!parsedPaise || !paidBy) return [];
-    return computeEqualSplitPreview(parsedPaise, paidBy, selectedIds);
-  }, [parsedPaise, paidBy, selectedIds]);
+    if (!parsedPaise || !effectivePaidBy) return [];
+    return computeEqualSplitPreview(parsedPaise, effectivePaidBy, selectedIds);
+  }, [parsedPaise, effectivePaidBy, selectedIds]);
 
   const memberNameMap = useMemo(
     () => new Map(members.map((m) => [m.id, m.name])),
@@ -72,27 +74,27 @@ export function AddExpenseForm({
       setError('Enter a valid positive amount with up to 2 decimal places');
       return;
     }
-    if (!paidBy) {
+    if (!effectivePaidBy) {
       setError('Select who paid for this expense');
       return;
     }
 
-    const participantsWithPayer = selectedIds.includes(paidBy)
+    const participantsWithPayer = selectedIds.includes(effectivePaidBy)
       ? selectedIds
-      : [...selectedIds, paidBy];
+      : [...selectedIds, effectivePaidBy];
 
     setError(null);
     try {
       await onCreateExpense({
         title: trimmedTitle,
         amount: parsedPaise / 100,
-        paidBy,
+        paidBy: effectivePaidBy,
         participantIds: participantsWithPayer,
         groupId,
       });
       setTitle('');
       setAmount('');
-      setSelectedIds(members.map((m) => m.id));
+      setExcludedIds([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create expense');
     }
@@ -154,7 +156,7 @@ export function AddExpenseForm({
             <select
               id="expense-paid-by"
               disabled={disabled}
-              value={paidBy}
+              value={effectivePaidBy}
               onChange={(e) => handlePaidByChange(Number(e.target.value))}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-100"
             >
@@ -176,7 +178,7 @@ export function AddExpenseForm({
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {members.map((m) => {
-                const isPayer = m.id === paidBy;
+                const isPayer = m.id === effectivePaidBy;
                 const checked = isPayer || selectedIds.includes(m.id);
                 return (
                   <label
